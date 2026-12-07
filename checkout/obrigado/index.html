@@ -1,0 +1,47 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8">
+  <script>
+  (function () {
+    var escolha = null;
+    try { escolha = localStorage.getItem('vr_cookies'); } catch (e) {}
+    window.vrSemRastreio = (escolha === 'recusado');
+    if (window.vrSemRastreio) { window['ga-disable-G-WYL5RGPB9W'] = true; }
+  })();
+  </script>
+  <script async src="https://www.googletagmanager.com/gtag/js?id=G-WYL5RGPB9W"></script>
+  <script>
+  window.dataLayer = window.dataLayer || [];
+  function gtag(){dataLayer.push(arguments);}
+  gtag('js', new Date());
+  gtag('config', 'G-WYL5RGPB9W');
+  document.addEventListener('click', function (e) {
+    var a = e.target.closest ? e.target.closest('a[href]') : null;
+    if (!a || !/wa\.me|whatsapp\.com/i.test(a.getAttribute('href') || '')) return;
+    gtag('event', 'generate_lead', { method: 'whatsapp', lead_source: 'site', page_path: location.pathname, link_text: (a.textContent || '').trim().slice(0, 80) });
+  }, true);
+  </script>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+  <meta name="robots" content="noindex, nofollow">
+  <link rel="icon" href="/img/favicon/favicon.ico">
+  <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="/css/refresh.css?v=20261207b">
+  <link rel="stylesheet" href="/css/checkout.css?v=20261207">
+  <title>Pedido | Vida Relax</title>
+</head>
+<body class="ck-body">
+  <header class="ck-top">
+    <a class="ck-marca" href="/"><img src="/img/logo.png" alt=""><span>Vida Relax</span></a>
+  </header>
+  <main>
+    <section class="ck-fim" id="ck-fim">
+      <h1 id="ck-titulo">Recebemos o seu pedido</h1>
+      <p id="ck-texto">Em breve a gente chama você no WhatsApp para combinar a entrega.</p>
+      <a class="ck-btn ck-wa" id="ck-wa" href="https://wa.me/5548991324458" target="_blank" rel="noopener">Falar no WhatsApp</a>
+      <a class="ck-btn" href="/">Voltar ao site</a>
+    </section>
+  </main>
+  <script src="/js/vr-checkout.js?v=20261207"></script>
+</body>
+</html>

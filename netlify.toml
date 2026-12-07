@@ -2,3 +2,7 @@
 [build]
   publish = "."
   command = ""
+
+# Checkout do Mercado Pago: função que cria o pagamento (netlify/functions).
+[functions]
+  directory = "netlify/functions"

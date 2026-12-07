@@ -632,8 +632,8 @@ function renderProduct(slug, staticOnly = false) {
             <span class="aura-price-pix">PIX: <strong>${escapeHtml(p.pricePix)}</strong> (10% off)</span>
           </div>
           <div class="product-detail-actions pdp-buy-row">
-            <a href="https://wa.me/5548991324458?text=${waText}" target="_blank" rel="noopener" class="btn-hero-primary">Falar no WhatsApp</a>
-            <a href="/#catalogo" class="btn-outline-purple">Ver outros modelos</a>
+            <a href="/checkout/?modelo=${encodeURIComponent(p.id)}" class="btn-hero-primary vr-comprar">Comprar online</a>
+            <a href="https://wa.me/5548991324458?text=${waText}" target="_blank" rel="noopener" class="btn-outline-purple">Falar no WhatsApp</a>
           </div>
           <nav class="pdp-tabs" aria-label="Seções do produto">
             <button type="button" class="pdp-tab is-active" data-pdp-tab="descricao">Descrição</button>

@@ -260,3 +260,7 @@ header { border-bottom: 1px solid var(--line); }
 .vr-lightbox .vr-lb-close { top: 16px; right: 16px; }
 .vr-lightbox .vr-lb-prev { left: 12px; top: 50%; transform: translateY(-50%); }
 .vr-lightbox .vr-lb-next { right: 12px; top: 50%; transform: translateY(-50%); }
+
+/* Linha de pagamento seguro abaixo do botão Comprar online */
+.vr-pagseguro { display: flex; align-items: center; gap: 6px; margin: 10px 0 0; font-size: .85rem; color: var(--muted, #6d6873); }
+.vr-pagseguro svg { flex: 0 0 auto; }

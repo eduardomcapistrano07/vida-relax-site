@@ -35,3 +35,56 @@
   window.addEventListener('resize', update);
   update();
 })();
+
+/* Fotos que ampliam ao clicar (links com a classe vr-zoom). */
+(function () {
+  var links = Array.prototype.slice.call(document.querySelectorAll('a.vr-zoom'));
+  if (!links.length) return;
+  var box = document.createElement('div');
+  box.className = 'vr-lightbox';
+  box.hidden = true;
+  box.setAttribute('role', 'dialog');
+  box.setAttribute('aria-modal', 'true');
+  box.setAttribute('aria-label', 'Foto ampliada');
+  box.innerHTML = '<img alt=""><button type="button" class="vr-lb-close" aria-label="Fechar">&times;</button>' +
+    '<button type="button" class="vr-lb-prev" aria-label="Foto anterior">&lsaquo;</button>' +
+    '<button type="button" class="vr-lb-next" aria-label="Próxima foto">&rsaquo;</button>';
+  document.body.appendChild(box);
+  var img = box.querySelector('img');
+  var current = 0;
+  var lastFocus = null;
+
+  function show(i) {
+    current = (i + links.length) % links.length;
+    var a = links[current];
+    img.src = a.getAttribute('href');
+    var inner = a.querySelector('img');
+    img.alt = inner ? inner.alt : '';
+  }
+  function open(i) {
+    lastFocus = document.activeElement;
+    show(i);
+    box.hidden = false;
+    document.body.style.overflow = 'hidden';
+    box.querySelector('.vr-lb-close').focus();
+  }
+  function close() {
+    box.hidden = true;
+    document.body.style.overflow = '';
+    if (lastFocus) lastFocus.focus();
+  }
+
+  links.forEach(function (a, i) {
+    a.addEventListener('click', function (e) { e.preventDefault(); open(i); });
+  });
+  box.querySelector('.vr-lb-close').addEventListener('click', close);
+  box.querySelector('.vr-lb-prev').addEventListener('click', function () { show(current - 1); });
+  box.querySelector('.vr-lb-next').addEventListener('click', function () { show(current + 1); });
+  box.addEventListener('click', function (e) { if (e.target === box) close(); });
+  document.addEventListener('keydown', function (e) {
+    if (box.hidden) return;
+    if (e.key === 'Escape') close();
+    if (e.key === 'ArrowLeft') show(current - 1);
+    if (e.key === 'ArrowRight') show(current + 1);
+  });
+})();

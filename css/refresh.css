@@ -47,8 +47,7 @@ h1 em, h2 em, .hero h1 em, .hero-title em { font-style: normal; }
 body *:not(.nav-drawer):not(.main-nav) { box-shadow: none !important; text-shadow: none !important; }
 body *:not(header) { backdrop-filter: none !important; -webkit-backdrop-filter: none !important; }
 .promo-banner::before, .promo-img-wrap .glow { display: none !important; }
-/* Flor da Vida: volta como marca d'agua parada (sem girar) */
-.flower-bg { animation: none !important; will-change: auto; }
+/* Flor da Vida: fica, girando devagar como antes (animação do main.css) */
 
 /* Seções aparecem prontas, sem subir com fade a cada rolagem */
 .fade-in, .fade-in.visible { opacity: 1 !important; transform: none !important; transition: none !important; }

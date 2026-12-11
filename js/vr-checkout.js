@@ -6,7 +6,7 @@
   /* Cada cor é um código próprio (o mesmo que o servidor conhece). */
   var PRODUTOS = {
     'aura':                   { grupo: 'aura', nome: 'iRest Aura', cor: 'Azul', cartao: 15900, pix: 14310, img: '/img/optimized/ab66170794012747.webp' },
-    'aura-bege-branco':       { grupo: 'aura', nome: 'iRest Aura', cor: 'Bege com Branco', cartao: 15900, pix: 14310, img: '/img/optimized/0739b0eeb5a6960f.webp' },
+    'aura-bege-branco':       { grupo: 'aura', nome: 'iRest Aura', cor: 'Branca', cartao: 15900, pix: 14310, img: '/img/optimized/0739b0eeb5a6960f.webp' },
     'quantum':                { grupo: 'quantum', nome: 'iRest Quantum', cor: 'Azul', cartao: 22900, pix: 20500, img: '/img/optimized/fb8448012b82493f.webp' },
     'quantum-preta':          { grupo: 'quantum', nome: 'iRest Quantum', cor: 'Preta', cartao: 22900, pix: 20500, img: '/img/optimized/quantum-preta.webp' },
     'maesthron':              { grupo: 'maesthron', nome: 'iRest Maesthron', cor: 'Preto com Marrom', cartao: 54900, pix: 49410, img: '/img/optimized/8bb4c702907d4f6b.webp' },

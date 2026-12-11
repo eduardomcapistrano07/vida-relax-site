@@ -42,7 +42,7 @@
     name: "iRest Aura",
     variant: "",
     shortCat:
-      "Poltrona de massagem · escaneamento inteligente · gravidade zero acabamento Bege com Branco",
+      "Poltrona de massagem · escaneamento inteligente · gravidade zero · cor Branca",
     badge: "Mais Vendido",
     badgeClass: "novo",
     img: "/img/optimized/0739b0eeb5a6960f.webp",

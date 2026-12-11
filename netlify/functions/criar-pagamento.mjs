@@ -7,7 +7,7 @@
 
 const PRODUTOS = {
   'aura':                   { titulo: 'iRest Aura - Azul', cartao: 15900, pix: 14310 },
-  'aura-bege-branco':       { titulo: 'iRest Aura - Bege com Branco', cartao: 15900, pix: 14310 },
+  'aura-bege-branco':       { titulo: 'iRest Aura - Branca', cartao: 15900, pix: 14310 },
   'quantum':                { titulo: 'iRest Quantum - Azul', cartao: 22900, pix: 20500 },
   'quantum-preta':          { titulo: 'iRest Quantum - Preta', cartao: 22900, pix: 20500 },
   'maesthron':              { titulo: 'iRest Maesthron - Preto com Marrom', cartao: 54900, pix: 49410 },

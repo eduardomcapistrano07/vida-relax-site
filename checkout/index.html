@@ -26,20 +26,35 @@
   <meta name="robots" content="noindex, nofollow">
   <link rel="icon" href="/img/favicon/favicon.ico">
   <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700;800&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="/css/refresh.css?v=20261211">
-  <link rel="stylesheet" href="/css/checkout.css?v=20261207b">
+  <link rel="stylesheet" href="/css/refresh.css?v=20261211b">
+  <link rel="stylesheet" href="/css/checkout.css?v=20261211b">
   <title>Finalizar compra | Vida Relax</title>
 </head>
 <body class="ck-body">
   <header class="ck-top">
     <a class="ck-marca" href="/"><img src="/img/logo.png" alt=""><span>Vida Relax</span></a>
-    <a class="ck-voltar" id="ck-voltar" href="/#catalogo">Voltar ao produto</a>
+    <a class="ck-voltar" id="ck-voltar" href="/#catalogo">Continuar comprando</a>
   </header>
   <main class="ck-main">
-    <aside class="ck-resumo" aria-label="Resumo do pedido">
-      <img id="ck-img" src="/img/optimized/ab66170794012747.webp" alt="">
-      <h1 id="ck-nome">iRest Aura</h1>
-      <p class="ck-sub" id="ck-preco"></p>
+    <aside class="ck-resumo" aria-label="Seu carrinho">
+      <h1>Seu carrinho</h1>
+      <div class="ck-itens" id="ck-itens"></div>
+      <div class="ck-add" id="ck-add">
+        <label for="ck-add-sel">Quer levar outra poltrona?</label>
+        <div class="ck-add-linha">
+          <select id="ck-add-sel">
+            <option value="aura">iRest Aura</option>
+            <option value="quantum">iRest Quantum</option>
+            <option value="maesthron">iRest Maesthron</option>
+          </select>
+          <button type="button" id="ck-add-btn">Adicionar</button>
+        </div>
+      </div>
+      <dl class="ck-totais" id="ck-totais">
+        <div><dt>Total no Pix</dt><dd id="ck-tot-pix"></dd></div>
+        <div><dt>Total no cartão</dt><dd id="ck-tot-cartao"></dd></div>
+        <div><dt>Frete</dt><dd>Grátis para SC e SP</dd></div>
+      </dl>
       <ul>
         <li><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M3 7h11v9H3zM14 10h4l3 3v3h-7"/><circle cx="7" cy="17" r="2"/><circle cx="17" cy="17" r="2"/></svg>Frete grátis, com entrega, para Santa Catarina e São Paulo.</li>
         <li><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M12 3l8 3v6c0 5-3.5 8-8 9-4.5-1-8-4-8-9V6z"/></svg>Pagamento processado pelo Mercado Pago. A Vida Relax não vê os dados do seu cartão.</li>
@@ -83,6 +98,6 @@
     </form>
   </main>
   <footer class="ck-rodape">Vida Relax · CNPJ 49.518.213/0001-07 · Florianópolis, SC</footer>
-  <script src="/js/vr-checkout.js?v=20261211"></script>
+  <script src="/js/vr-checkout.js?v=20261211b"></script>
 </body>
 </html>

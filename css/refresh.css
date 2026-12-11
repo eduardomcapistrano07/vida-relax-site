@@ -265,3 +265,11 @@ header { border-bottom: 1px solid var(--line); }
 /* Linha de pagamento seguro abaixo do botão Comprar online */
 .vr-pagseguro { display: flex; align-items: center; gap: 6px; margin: 10px 0 0; font-size: .85rem; color: var(--muted, #6d6873); }
 .vr-pagseguro svg { flex: 0 0 auto; }
+
+/* VENDA ONLINE DESLIGADA (decisão do Eduardo em 11/12: Aura e Quantum quase sem estoque até a remessa do fim de dezembro).
+   Esconde o "Comprar online" e a linha do Mercado Pago nas páginas de produto; o WhatsApp vira o botão principal.
+   A página /checkout/ continua funcionando por link direto (para testes).
+   PARA LIGAR A VENDA ONLINE: apague este bloco inteiro. */
+.vr-comprar, .vr-pagseguro { display: none !important; }
+.vr-comprar + .btn-outline-purple { background: var(--ink) !important; color: #fff !important; border-color: var(--ink) !important; }
+.vr-comprar + .btn-outline-purple:hover { background: #000 !important; }

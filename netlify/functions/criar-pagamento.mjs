@@ -6,10 +6,10 @@
 // (nunca no código). Sem ela, o checkout responde 503 e a página manda para o WhatsApp.
 
 const PRODUTOS = {
-  'aura':                   { titulo: 'iRest Aura', cartao: 15900, pix: 14310 },
+  'aura':                   { titulo: 'iRest Aura - Marrom com Azul', cartao: 15900, pix: 14310 },
   'aura-bege-branco':       { titulo: 'iRest Aura - Bege com Branco', cartao: 15900, pix: 14310 },
-  'quantum':                { titulo: 'iRest Quantum', cartao: 22900, pix: 20500 },
-  'maesthron':              { titulo: 'iRest Maesthron', cartao: 54900, pix: 49410 },
+  'quantum':                { titulo: 'iRest Quantum - Azul com Cinza', cartao: 22900, pix: 20500 },
+  'maesthron':              { titulo: 'iRest Maesthron - Preto com Marrom', cartao: 54900, pix: 49410 },
   'maesthron-branco-bege':  { titulo: 'iRest Maesthron - Branco com Bege', cartao: 54900, pix: 49410 },
   'maesthron-branco-cinza': { titulo: 'iRest Maesthron - Branco com Cinza', cartao: 54900, pix: 49410 },
 };
@@ -18,6 +18,8 @@ const PRODUTOS = {
 // Outros estados: a página manda para o WhatsApp, onde o frete é calculado caso a caso.
 const ESTADOS_ONLINE = ['SC', 'SP'];
 const PARCELAS_MAX = 10;
+const QTD_MAX_LINHA = 5;   // por modelo/cor
+const QTD_MAX_TOTAL = 10;  // no carrinho inteiro; acima disso, WhatsApp
 
 function resposta(status, corpo) {
   return new Response(JSON.stringify(corpo), {
@@ -39,7 +41,17 @@ export default async (req) => {
   let dados;
   try { dados = await req.json(); } catch (e) { return resposta(400, { erro: 'dados' }); }
 
-  const produto = PRODUTOS[dados.modelo];
+  // Carrinho: [{ modelo, qtd }]. Aceita também o formato antigo ({ modelo }).
+  const brutos = Array.isArray(dados.itens) ? dados.itens : (dados.modelo ? [{ modelo: dados.modelo, qtd: 1 }] : []);
+  const juntos = {};
+  for (const it of brutos.slice(0, 20)) {
+    const q = Math.floor(Number(it && it.qtd));
+    if (!it || !PRODUTOS[it.modelo] || !(q >= 1 && q <= QTD_MAX_LINHA)) return resposta(400, { erro: 'modelo' });
+    juntos[it.modelo] = (juntos[it.modelo] || 0) + q;
+  }
+  const linhas = Object.keys(juntos).map((m) => ({ modelo: m, qtd: juntos[m], produto: PRODUTOS[m] }));
+  const unidades = linhas.reduce((n, l) => n + l.qtd, 0);
+  if (!linhas.length || unidades > QTD_MAX_TOTAL || linhas.some((l) => l.qtd > QTD_MAX_LINHA)) return resposta(400, { erro: 'modelo' });
   const forma = dados.forma === 'pix' ? 'pix' : dados.forma === 'cartao' ? 'cartao' : null;
   const uf = limpar(dados.uf, 2).toUpperCase();
   const nome = limpar(dados.nome, 80);
@@ -47,7 +59,7 @@ export default async (req) => {
   const telefone = limpar(dados.telefone, 20).replace(/\D/g, '');
   const cep = limpar(dados.cep, 9).replace(/\D/g, '');
 
-  if (!produto || !forma) return resposta(400, { erro: 'modelo' });
+  if (!forma) return resposta(400, { erro: 'modelo' });
   if (!ESTADOS_ONLINE.includes(uf)) return resposta(400, { erro: 'estado' });
   if (!nome || !/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email) || telefone.length < 10 || cep.length !== 8) {
     return resposta(400, { erro: 'contato' });
@@ -56,7 +68,7 @@ export default async (req) => {
   const site = process.env.URL || 'https://vidarelaxpoltronas.com.br';
   const base = (process.env.CONTEXT === 'production' ? site : (process.env.DEPLOY_PRIME_URL || site));
   const pedido = 'VR-' + Date.now().toString(36).toUpperCase() + '-' + Math.random().toString(36).slice(2, 6).toUpperCase();
-  const valor = forma === 'pix' ? produto.pix : produto.cartao;
+  const valor = linhas.reduce((t, l) => t + l.qtd * (forma === 'pix' ? l.produto.pix : l.produto.cartao), 0);
 
   // API de Orders do Checkout Pro (POST /v1/orders), que substitui a de Preferences.
   // Pix: bloqueia cartão e boleto. Cartão: bloqueia Pix e boleto, até 10 parcelas sem juros.
@@ -66,15 +78,15 @@ export default async (req) => {
         installments: { interest_free: { type: 'range', values: [1, PARCELAS_MAX] } } };
 
   const partes = nome.split(/\s+/);
-  const preco = valor.toFixed(2);
+  const descricao = linhas.map((l) => (l.qtd > 1 ? l.qtd + 'x ' : '') + l.produto.titulo).join(', ');
   const pedidoMp = {
     type: 'online',
     processing_mode: 'manual',
     capture_mode: 'automatic_async',
-    total_amount: preco,
+    total_amount: valor.toFixed(2),
     external_reference: pedido,
     expiration_time: 'P1D',
-    description: 'Poltrona de massagem ' + produto.titulo + '. Frete grátis com entrega.',
+    description: limpar('Poltronas de massagem: ' + descricao + '. Frete grátis com entrega.', 250),
     payer: {
       email,
       first_name: partes[0],
@@ -82,14 +94,14 @@ export default async (req) => {
       phone: { area_code: telefone.slice(0, 2), number: telefone.slice(2) },
       address: { zip_code: cep, state: uf },
     },
-    items: [{
-      title: produto.titulo + (forma === 'pix' ? ' (Pix, 10% off)' : ''),
-      quantity: 1,
-      unit_price: preco,
-      external_code: dados.modelo,
+    items: linhas.map((l) => ({
+      title: l.produto.titulo + (forma === 'pix' ? ' (Pix, 10% off)' : ''),
+      quantity: l.qtd,
+      unit_price: (forma === 'pix' ? l.produto.pix : l.produto.cartao).toFixed(2),
+      external_code: l.modelo,
       category_id: 'home',
       warranty: true,
-    }],
+    })),
     config: {
       statement_descriptor: 'VIDA RELAX',
       online: {
@@ -102,19 +114,32 @@ export default async (req) => {
     },
   };
 
-  let r;
-  try {
-    r = await fetch('https://api.mercadopago.com/v1/orders', {
+  // Em 11/12 o Mercado Pago recusou o "sem juros" pela API ("invalid installment_type").
+  // Então: tenta com o sem juros; se recusar por isso, cria a order sem essa parte e o
+  // parcelamento segue o que estiver configurado na conta do Mercado Pago.
+  async function criar(corpoPedido, chave) {
+    const r = await fetch('https://api.mercadopago.com/v1/orders', {
       method: 'POST',
-      headers: { 'Authorization': 'Bearer ' + token, 'Content-Type': 'application/json', 'Accept': 'application/json', 'X-Idempotency-Key': pedido },
-      body: JSON.stringify(pedidoMp),
+      headers: { 'Authorization': 'Bearer ' + token, 'Content-Type': 'application/json', 'Accept': 'application/json', 'X-Idempotency-Key': chave },
+      body: JSON.stringify(corpoPedido),
     });
+    return { r, corpo: await r.json().catch(() => ({})) };
+  }
+
+  let res;
+  try {
+    res = await criar(pedidoMp, pedido);
+    if (!res.r.ok && /installment/i.test(JSON.stringify(res.corpo)) && pagamento.installments) {
+      console.error('Mercado Pago recusou o sem juros; tentando sem ele', res.r.status, JSON.stringify(res.corpo).slice(0, 400));
+      delete pagamento.installments;
+      res = await criar(pedidoMp, pedido + '-2');
+    }
   } catch (e) {
     return resposta(502, { erro: 'mercado_pago' });
   }
-  const corpo = await r.json().catch(() => ({}));
-  if (!r.ok || !corpo.checkout_url) {
-    console.error('Mercado Pago recusou a order', r.status, JSON.stringify(corpo).slice(0, 800));
+  const corpo = res.corpo;
+  if (!res.r.ok || !corpo.checkout_url) {
+    console.error('Mercado Pago recusou a order', res.r.status, JSON.stringify(corpo).slice(0, 800));
     return resposta(502, { erro: 'mercado_pago' });
   }
   return resposta(200, { url: corpo.checkout_url, pedido, valor });

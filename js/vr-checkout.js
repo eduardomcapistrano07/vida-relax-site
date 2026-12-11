@@ -3,41 +3,130 @@
    (netlify/functions/criar-pagamento.mjs). */
 (function () {
   var WA = 'https://wa.me/5548991324458?text=';
+  /* Cada cor é um código próprio (o mesmo que o servidor conhece). */
   var PRODUTOS = {
-    'aura':                   { nome: 'iRest Aura', cor: '', cartao: 15900, pix: 14310, img: '/img/optimized/ab66170794012747.webp' },
-    'aura-bege-branco':       { nome: 'iRest Aura', cor: 'Bege com Branco', cartao: 15900, pix: 14310, img: '/img/optimized/0739b0eeb5a6960f.webp' },
-    'quantum':                { nome: 'iRest Quantum', cor: '', cartao: 22900, pix: 20500, img: '/img/optimized/fb8448012b82493f.webp' },
-    'maesthron':              { nome: 'iRest Maesthron', cor: '', cartao: 54900, pix: 49410, img: '/img/optimized/8bb4c702907d4f6b.webp' },
-    'maesthron-branco-bege':  { nome: 'iRest Maesthron', cor: 'Branco com Bege', cartao: 54900, pix: 49410, img: '/img/optimized/282f5e77a67b935c.webp' },
-    'maesthron-branco-cinza': { nome: 'iRest Maesthron', cor: 'Branco com Cinza', cartao: 54900, pix: 49410, img: '/img/optimized/e97a500c18bfcaaf.webp' }
+    'aura':                   { grupo: 'aura', nome: 'iRest Aura', cor: 'Marrom com Azul', cartao: 15900, pix: 14310, img: '/img/optimized/ab66170794012747.webp' },
+    'aura-bege-branco':       { grupo: 'aura', nome: 'iRest Aura', cor: 'Bege com Branco', cartao: 15900, pix: 14310, img: '/img/optimized/0739b0eeb5a6960f.webp' },
+    'quantum':                { grupo: 'quantum', nome: 'iRest Quantum', cor: 'Azul com Cinza', cartao: 22900, pix: 20500, img: '/img/optimized/fb8448012b82493f.webp' },
+    'maesthron':              { grupo: 'maesthron', nome: 'iRest Maesthron', cor: 'Preto com Marrom', cartao: 54900, pix: 49410, img: '/img/optimized/8bb4c702907d4f6b.webp' },
+    'maesthron-branco-bege':  { grupo: 'maesthron', nome: 'iRest Maesthron', cor: 'Branco com Bege', cartao: 54900, pix: 49410, img: '/img/optimized/282f5e77a67b935c.webp' },
+    'maesthron-branco-cinza': { grupo: 'maesthron', nome: 'iRest Maesthron', cor: 'Branco com Cinza', cartao: 54900, pix: 49410, img: '/img/optimized/e97a500c18bfcaaf.webp' }
   };
+  var QTD_MAX_LINHA = 5, QTD_MAX_TOTAL = 10;
   function reais(v) { return 'R$ ' + v.toLocaleString('pt-BR', { minimumFractionDigits: 2, maximumFractionDigits: 2 }); }
   function evento(nome, dados) { if (typeof gtag === 'function') gtag('event', nome, dados); }
   function guardar(k, v) { try { sessionStorage.setItem(k, JSON.stringify(v)); } catch (e) {} }
   function ler(k) { try { return JSON.parse(sessionStorage.getItem(k) || 'null'); } catch (e) { return null; } }
+  function esc(t) { return String(t).replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); }
+  function titulo(id) { var p = PRODUTOS[id]; return p.nome + ' — ' + p.cor; }
+  function coresDo(grupo) { return Object.keys(PRODUTOS).filter(function (k) { return PRODUTOS[k].grupo === grupo; }); }
   var params = new URLSearchParams(location.search);
 
-  /* ---------- Página de checkout ---------- */
+  /* Carrinho guardado no navegador: [{ id, qtd }] */
+  function lerCarrinho() {
+    var c;
+    try { c = JSON.parse(localStorage.getItem('vr_carrinho') || '[]'); } catch (e) { c = []; }
+    return (Array.isArray(c) ? c : []).filter(function (i) { return i && PRODUTOS[i.id] && i.qtd >= 1; })
+      .map(function (i) { return { id: i.id, qtd: Math.min(QTD_MAX_LINHA, Math.floor(i.qtd)) }; });
+  }
+  function salvarCarrinho(c) { try { localStorage.setItem('vr_carrinho', JSON.stringify(c)); } catch (e) {} }
+  function unidades(c) { return c.reduce(function (n, i) { return n + i.qtd; }, 0); }
+  function adicionar(c, id) {
+    if (unidades(c) >= QTD_MAX_TOTAL) return false;
+    for (var k = 0; k < c.length; k++) if (c[k].id === id) { if (c[k].qtd >= QTD_MAX_LINHA) return false; c[k].qtd++; return true; }
+    c.push({ id: id, qtd: 1 });
+    return true;
+  }
+
+  /* ---------- Página de checkout (carrinho) ---------- */
   var form = document.getElementById('ck-form');
   if (form) {
-    var id = params.get('modelo');
-    if (!PRODUTOS[id]) id = 'aura';
-    var p = PRODUTOS[id];
-    var titulo = p.nome + (p.cor ? ' — ' + p.cor : '');
-    document.title = 'Comprar ' + titulo + ' | Vida Relax';
-    document.getElementById('ck-nome').textContent = titulo;
-    document.getElementById('ck-img').src = p.img;
-    document.getElementById('ck-img').alt = titulo;
-    document.getElementById('ck-preco').textContent = reais(p.pix) + ' no Pix ou ' + reais(p.cartao) + ' em até 10x sem juros';
-    document.getElementById('ck-pix').textContent = 'Pix: ' + reais(p.pix);
-    document.getElementById('ck-cartao').textContent = 'Cartão: ' + reais(p.cartao);
-    document.getElementById('ck-parcelas').textContent = 'em até 10x de ' + reais(p.cartao / 10) + ' sem juros';
-    document.getElementById('ck-voltar').href = '/poltronas/irest-' + id + '/';
+    var carrinho = lerCarrinho();
+    var vindo = params.get('modelo');
+    if (PRODUTOS[vindo]) {
+      /* Veio do botão "Comprar online": entra no carrinho uma vez só (recarregar a página não soma de novo). */
+      if (!carrinho.some(function (i) { return i.id === vindo; })) adicionar(carrinho, vindo);
+      salvarCarrinho(carrinho);
+      document.getElementById('ck-voltar').href = '/poltronas/irest-' + vindo + '/';
+      if (history.replaceState) history.replaceState(null, '', location.pathname);
+    }
 
+    var lista = document.getElementById('ck-itens');
     var aviso = document.getElementById('ck-aviso');
     var botao = document.getElementById('ck-pagar');
     var uf = document.getElementById('ck-u');
     var cep = document.getElementById('ck-c');
+
+    function formaAtual() { return (form.querySelector('input[name="forma"]:checked') || {}).value || 'pix'; }
+    function total(forma) { return carrinho.reduce(function (t, i) { return t + i.qtd * PRODUTOS[i.id][forma === 'pix' ? 'pix' : 'cartao']; }, 0); }
+    function resumoTexto() { return carrinho.map(function (i) { return (i.qtd > 1 ? i.qtd + 'x ' : '') + titulo(i.id); }).join(', '); }
+
+    function desenhar() {
+      salvarCarrinho(carrinho);
+      if (!carrinho.length) {
+        lista.innerHTML = '<p class="ck-vazio">Seu carrinho está vazio. Escolha uma poltrona abaixo.</p>';
+      } else {
+        lista.innerHTML = carrinho.map(function (it, n) {
+          var p = PRODUTOS[it.id], cores = coresDo(p.grupo);
+          var blocoCor = cores.length > 1
+            ? '<fieldset class="ck-cores"><legend>Cor</legend>' + cores.map(function (k) {
+                return '<label class="ck-cor"><input type="radio" name="cor-' + n + '" value="' + k + '"' + (k === it.id ? ' checked' : '') + ' data-linha="' + n + '">' +
+                  '<img src="' + PRODUTOS[k].img + '" alt="" loading="lazy">' + esc(PRODUTOS[k].cor) + '</label>';
+              }).join('') + '</fieldset>'
+            : '<p class="ck-cor-unica">Cor: ' + esc(p.cor) + '</p>';
+          return '<div class="ck-item">' +
+            '<img src="' + p.img + '" alt="' + esc(titulo(it.id)) + '">' +
+            '<div><h3>' + esc(p.nome) + '</h3>' +
+            '<p class="ck-item-preco">' + reais(p.pix) + ' no Pix ou ' + reais(p.cartao) + ' no cartão (cada)</p>' + blocoCor +
+            '<div class="ck-linha"><span class="ck-qtd" aria-label="Quantidade">' +
+              '<button type="button" data-menos="' + n + '" aria-label="Menos uma"' + (it.qtd <= 1 ? ' disabled' : '') + '>−</button>' +
+              '<span>' + it.qtd + '</span>' +
+              '<button type="button" data-mais="' + n + '" aria-label="Mais uma"' + (it.qtd >= QTD_MAX_LINHA || unidades(carrinho) >= QTD_MAX_TOTAL ? ' disabled' : '') + '>+</button></span>' +
+              '<button type="button" class="ck-remover" data-remover="' + n + '">Remover</button></div>' +
+            '</div></div>';
+        }).join('');
+      }
+      var tPix = total('pix'), tCartao = total('cartao');
+      document.getElementById('ck-tot-pix').textContent = reais(tPix);
+      document.getElementById('ck-tot-cartao').textContent = reais(tCartao);
+      document.getElementById('ck-totais').hidden = !carrinho.length;
+      document.getElementById('ck-pix').textContent = 'Pix: ' + reais(tPix);
+      document.getElementById('ck-cartao').textContent = 'Cartão: ' + reais(tCartao);
+      document.getElementById('ck-parcelas').textContent = 'em até 10x de ' + reais(tCartao / 10) + ' sem juros';
+      document.title = carrinho.length ? 'Comprar ' + resumoTexto() + ' | Vida Relax' : 'Seu carrinho | Vida Relax';
+      botao.disabled = !carrinho.length;
+    }
+
+    lista.addEventListener('click', function (e) {
+      var b = e.target.closest('button');
+      if (!b) return;
+      if (b.dataset.mais != null) adicionar(carrinho, carrinho[+b.dataset.mais].id);
+      else if (b.dataset.menos != null) { var it = carrinho[+b.dataset.menos]; if (it.qtd > 1) it.qtd--; }
+      else if (b.dataset.remover != null) carrinho.splice(+b.dataset.remover, 1);
+      desenhar();
+    });
+    lista.addEventListener('change', function (e) {
+      var r = e.target;
+      if (r.name && r.name.indexOf('cor-') === 0) {
+        var n = +r.dataset.linha, novo = r.value;
+        var outra = -1;
+        carrinho.forEach(function (i, k) { if (k !== n && i.id === novo) outra = k; });
+        if (outra >= 0) { /* mesma cor já está no carrinho: junta as duas linhas */
+          carrinho[outra].qtd = Math.min(QTD_MAX_LINHA, carrinho[outra].qtd + carrinho[n].qtd);
+          carrinho.splice(n, 1);
+        } else carrinho[n].id = novo;
+        desenhar();
+      }
+    });
+    document.getElementById('ck-add-btn').addEventListener('click', function () {
+      var g = document.getElementById('ck-add-sel').value;
+      if (!adicionar(carrinho, coresDo(g)[0])) {
+        mostrar('Para mais de ' + QTD_MAX_TOTAL + ' poltronas, ou mais de ' + QTD_MAX_LINHA + ' iguais, ' +
+          linkWa('Olá! Quero comprar várias poltronas pelo site.', 'fale com a gente no WhatsApp') + '.', false);
+      }
+      desenhar();
+    });
+    form.addEventListener('change', function (e) { if (e.target.name === 'forma') desenhar(); });
 
     function mostrar(html, erro) {
       aviso.innerHTML = html;
@@ -49,7 +138,7 @@
     }
     function foraDaArea() {
       mostrar('A compra online é para Santa Catarina e São Paulo, onde o frete é grátis. Para outros estados, o frete é calculado pela sua cidade: ' +
-        linkWa('Olá! Quero comprar a ' + titulo + ' e moro fora de SC e SP. Meu CEP é ' + cep.value + '.', 'fale com a gente no WhatsApp') + '.', false);
+        linkWa('Olá! Quero comprar ' + (resumoTexto() || 'uma poltrona') + ' e moro fora de SC e SP. Meu CEP é ' + cep.value + '.', 'fale com a gente no WhatsApp') + '.', false);
     }
     uf.addEventListener('change', function () { if (uf.value === 'OUTRO') foraDaArea(); else mostrar(''); });
     cep.addEventListener('input', function () {
@@ -59,9 +148,10 @@
 
     form.addEventListener('submit', function (e) {
       e.preventDefault();
+      if (!carrinho.length) return;
       var dados = {
-        modelo: id,
-        forma: (form.querySelector('input[name="forma"]:checked') || {}).value,
+        itens: carrinho.map(function (i) { return { modelo: i.id, qtd: i.qtd }; }),
+        forma: formaAtual(),
         nome: form.nome.value.trim(),
         email: form.email.value.trim(),
         telefone: form.telefone.value.trim(),
@@ -77,8 +167,11 @@
       if (!dados.uf) falta.push('estado');
       if (falta.length) { mostrar('Confira: ' + falta.join(', ') + '.', true); return; }
 
-      var valor = dados.forma === 'pix' ? p.pix : p.cartao;
-      evento('begin_checkout', { currency: 'BRL', value: valor, payment_type: dados.forma, items: [{ item_id: id, item_name: titulo, price: valor, quantity: 1 }] });
+      var preco = dados.forma === 'pix' ? 'pix' : 'cartao';
+      var itensGa = carrinho.map(function (i) { return { item_id: i.id, item_name: titulo(i.id), price: PRODUTOS[i.id][preco], quantity: i.qtd }; });
+      var valor = total(dados.forma);
+      var texto = resumoTexto();
+      evento('begin_checkout', { currency: 'BRL', value: valor, payment_type: dados.forma, items: itensGa });
       botao.disabled = true;
       botao.textContent = 'Abrindo o Mercado Pago...';
       mostrar('');
@@ -86,7 +179,7 @@
         .then(function (r) { return r.json().then(function (j) { return { ok: r.ok, status: r.status, j: j }; }); })
         .then(function (res) {
           if (res.ok && res.j.url) {
-            guardar('vr_pedido', { pedido: res.j.pedido, id: id, titulo: titulo, valor: res.j.valor, forma: dados.forma });
+            guardar('vr_pedido', { pedido: res.j.pedido, titulo: texto, valor: res.j.valor, forma: dados.forma, itens: itensGa });
             location.href = res.j.url;
             return;
           }
@@ -96,9 +189,11 @@
           botao.disabled = false;
           botao.textContent = 'Ir para o pagamento';
           mostrar('Não conseguimos abrir o pagamento agora. ' +
-            linkWa('Olá! Tentei comprar a ' + titulo + ' pelo site e não consegui finalizar.', 'Finalize pelo WhatsApp') + ' que a gente ajuda.', true);
+            linkWa('Olá! Tentei comprar ' + texto + ' pelo site e não consegui finalizar.', 'Finalize pelo WhatsApp') + ' que a gente ajuda.', true);
         });
     });
+
+    desenhar();
   }
 
   /* ---------- Página de retorno ---------- */
@@ -112,14 +207,15 @@
     var x = document.getElementById('ck-texto');
     var wa = document.getElementById('ck-wa');
     var codigo = ref || params.get('pedido') || pedido.pedido || '';
-    var msg = 'Olá! Acabei de fazer o pedido ' + codigo + (pedido.titulo ? ' da ' + pedido.titulo : '') + ' pelo site.';
+    var msg = 'Olá! Acabei de fazer o pedido ' + codigo + (pedido.titulo ? ' (' + pedido.titulo + ')' : '') + ' pelo site.';
     if (status === 'aprovado') {
       t.textContent = 'Pagamento aprovado. Obrigado!';
+      try { localStorage.removeItem('vr_carrinho'); } catch (e) {}
       x.textContent = 'Seu pedido ' + codigo + ' está confirmado. Em breve a gente chama você no WhatsApp para combinar a entrega.';
       var transacao = pagamento || codigo;
       if (transacao && !ler('vr_purchase_' + transacao) && pedido.valor) {
         evento('purchase', { transaction_id: transacao, currency: 'BRL', value: pedido.valor, payment_type: pedido.forma,
-          items: [{ item_id: pedido.id, item_name: pedido.titulo, price: pedido.valor, quantity: 1 }] });
+          items: pedido.itens || [] });
         guardar('vr_purchase_' + transacao, 1);
       }
     } else if (status === 'pendente') {
@@ -128,7 +224,7 @@
     } else if (status === 'recusado') {
       t.textContent = 'O pagamento não foi concluído';
       x.textContent = 'Nada foi cobrado. Você pode tentar de novo ou finalizar com a gente pelo WhatsApp.';
-      msg = 'Olá! Tentei comprar' + (pedido.titulo ? ' a ' + pedido.titulo : '') + ' pelo site e o pagamento não foi concluído.';
+      msg = 'Olá! Tentei comprar' + (pedido.titulo ? ' ' + pedido.titulo : '') + ' pelo site e o pagamento não foi concluído.';
     }
     wa.href = WA + encodeURIComponent(msg);
   }

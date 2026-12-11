@@ -6,9 +6,10 @@
 // (nunca no código). Sem ela, o checkout responde 503 e a página manda para o WhatsApp.
 
 const PRODUTOS = {
-  'aura':                   { titulo: 'iRest Aura - Marrom com Azul', cartao: 15900, pix: 14310 },
+  'aura':                   { titulo: 'iRest Aura - Azul', cartao: 15900, pix: 14310 },
   'aura-bege-branco':       { titulo: 'iRest Aura - Bege com Branco', cartao: 15900, pix: 14310 },
-  'quantum':                { titulo: 'iRest Quantum - Azul com Cinza', cartao: 22900, pix: 20500 },
+  'quantum':                { titulo: 'iRest Quantum - Azul', cartao: 22900, pix: 20500 },
+  'quantum-preta':          { titulo: 'iRest Quantum - Preta', cartao: 22900, pix: 20500 },
   'maesthron':              { titulo: 'iRest Maesthron - Preto com Marrom', cartao: 54900, pix: 49410 },
   'maesthron-branco-bege':  { titulo: 'iRest Maesthron - Branco com Bege', cartao: 54900, pix: 49410 },
   'maesthron-branco-cinza': { titulo: 'iRest Maesthron - Branco com Cinza', cartao: 54900, pix: 49410 },

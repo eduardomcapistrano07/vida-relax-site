@@ -266,6 +266,9 @@ header { border-bottom: 1px solid var(--line); }
 .vr-pagseguro { display: flex; align-items: center; gap: 6px; margin: 10px 0 0; font-size: .85rem; color: var(--muted, #6d6873); }
 .vr-pagseguro svg { flex: 0 0 auto; }
 
+/* Galeria com uma foto só (ex.: Quantum preta): não repete a mesma foto como miniatura. */
+.product-gallery-thumbs:has(> .product-gallery-thumb:only-child) { display: none !important; }
+
 /* VENDA ONLINE DESLIGADA (decisão do Eduardo em 11/12: Aura e Quantum quase sem estoque até a remessa do fim de dezembro).
    Esconde o "Comprar online" e a linha do Mercado Pago nas páginas de produto; o WhatsApp vira o botão principal.
    A página /checkout/ continua funcionando por link direto (para testes).

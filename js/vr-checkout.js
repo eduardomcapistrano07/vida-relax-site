@@ -5,9 +5,10 @@
   var WA = 'https://wa.me/5548991324458?text=';
   /* Cada cor é um código próprio (o mesmo que o servidor conhece). */
   var PRODUTOS = {
-    'aura':                   { grupo: 'aura', nome: 'iRest Aura', cor: 'Marrom com Azul', cartao: 15900, pix: 14310, img: '/img/optimized/ab66170794012747.webp' },
+    'aura':                   { grupo: 'aura', nome: 'iRest Aura', cor: 'Azul', cartao: 15900, pix: 14310, img: '/img/optimized/ab66170794012747.webp' },
     'aura-bege-branco':       { grupo: 'aura', nome: 'iRest Aura', cor: 'Bege com Branco', cartao: 15900, pix: 14310, img: '/img/optimized/0739b0eeb5a6960f.webp' },
-    'quantum':                { grupo: 'quantum', nome: 'iRest Quantum', cor: 'Azul com Cinza', cartao: 22900, pix: 20500, img: '/img/optimized/fb8448012b82493f.webp' },
+    'quantum':                { grupo: 'quantum', nome: 'iRest Quantum', cor: 'Azul', cartao: 22900, pix: 20500, img: '/img/optimized/fb8448012b82493f.webp' },
+    'quantum-preta':          { grupo: 'quantum', nome: 'iRest Quantum', cor: 'Preta', cartao: 22900, pix: 20500, img: '/img/optimized/quantum-preta.webp' },
     'maesthron':              { grupo: 'maesthron', nome: 'iRest Maesthron', cor: 'Preto com Marrom', cartao: 54900, pix: 49410, img: '/img/optimized/8bb4c702907d4f6b.webp' },
     'maesthron-branco-bege':  { grupo: 'maesthron', nome: 'iRest Maesthron', cor: 'Branco com Bege', cartao: 54900, pix: 49410, img: '/img/optimized/282f5e77a67b935c.webp' },
     'maesthron-branco-cinza': { grupo: 'maesthron', nome: 'iRest Maesthron', cor: 'Branco com Cinza', cartao: 54900, pix: 49410, img: '/img/optimized/e97a500c18bfcaaf.webp' }

@@ -1,4 +1,4 @@
-// Vida Relax: cria o pagamento no Mercado Pago (Checkout Pro) e devolve o endereço
+// Vida Relax: cria o pagamento no Mercado Pago (Checkout Pro, API de Orders) e devolve o endereço
 // para onde o cliente é levado para pagar.
 // Os preços ficam AQUI, no servidor: o navegador só diz o modelo e a forma de pagamento,
 // então ninguém consegue mudar o valor pelo navegador.
@@ -58,60 +58,66 @@ export default async (req) => {
   const pedido = 'VR-' + Date.now().toString(36).toUpperCase() + '-' + Math.random().toString(36).slice(2, 6).toUpperCase();
   const valor = forma === 'pix' ? produto.pix : produto.cartao;
 
-  // Pix: esconde cartão e boleto. Cartão: esconde Pix e boleto, até 10 parcelas.
-  // O "sem juros" (vendedor absorve o custo) é ligado no painel do Mercado Pago, não aqui.
-  const metodos = forma === 'pix'
-    ? { excluded_payment_types: [{ id: 'credit_card' }, { id: 'debit_card' }, { id: 'prepaid_card' }, { id: 'ticket' }], installments: 1 }
-    : { excluded_payment_types: [{ id: 'bank_transfer' }, { id: 'ticket' }, { id: 'atm' }], installments: PARCELAS_MAX, default_installments: PARCELAS_MAX };
+  // API de Orders do Checkout Pro (POST /v1/orders), que substitui a de Preferences.
+  // Pix: bloqueia cartão e boleto. Cartão: bloqueia Pix e boleto, até 10 parcelas sem juros.
+  const pagamento = forma === 'pix'
+    ? { not_allowed_types: ['credit_card', 'debit_card', 'prepaid_card', 'ticket', 'atm'], max_installments: 1 }
+    : { not_allowed_types: ['bank_transfer', 'ticket', 'atm'], max_installments: PARCELAS_MAX,
+        installments: { interest_free: { type: 'range', values: [1, PARCELAS_MAX] } } };
 
   const partes = nome.split(/\s+/);
-  const preferencia = {
-    items: [{
-      id: dados.modelo,
-      title: produto.titulo + (forma === 'pix' ? ' (Pix, 10% off)' : ''),
-      description: 'Poltrona de massagem ' + produto.titulo + '. Frete grátis com entrega.',
-      category_id: 'home',
-      quantity: 1,
-      currency_id: 'BRL',
-      unit_price: valor,
-    }],
-    payer: {
-      name: partes[0],
-      surname: partes.slice(1).join(' ') || undefined,
-      email,
-      phone: { area_code: telefone.slice(0, 2), number: telefone.slice(2) },
-      address: { zip_code: cep },
-    },
-    payment_methods: metodos,
-    back_urls: {
-      success: base + '/checkout/obrigado/?status=aprovado',
-      pending: base + '/checkout/obrigado/?status=pendente',
-      failure: base + '/checkout/obrigado/?status=recusado',
-    },
-    auto_return: 'approved',
+  const preco = valor.toFixed(2);
+  const pedidoMp = {
+    type: 'online',
+    processing_mode: 'manual',
+    capture_mode: 'automatic_async',
+    total_amount: preco,
     external_reference: pedido,
-    statement_descriptor: 'VIDA RELAX',
-    metadata: { modelo: dados.modelo, forma, uf, cep },
-    expires: true,
-    expiration_date_to: new Date(Date.now() + 24 * 60 * 60 * 1000).toISOString(),
+    expiration_time: 'P1D',
+    description: 'Poltrona de massagem ' + produto.titulo + '. Frete grátis com entrega.',
+    payer: {
+      email,
+      first_name: partes[0],
+      last_name: partes.slice(1).join(' ') || undefined,
+      phone: { area_code: telefone.slice(0, 2), number: telefone.slice(2) },
+      address: { zip_code: cep, state: uf },
+    },
+    items: [{
+      title: produto.titulo + (forma === 'pix' ? ' (Pix, 10% off)' : ''),
+      quantity: 1,
+      unit_price: preco,
+      external_code: dados.modelo,
+      category_id: 'home',
+      warranty: true,
+    }],
+    config: {
+      statement_descriptor: 'VIDA RELAX',
+      online: {
+        success_url: base + '/checkout/obrigado/?status=aprovado&pedido=' + pedido,
+        pending_url: base + '/checkout/obrigado/?status=pendente&pedido=' + pedido,
+        failure_url: base + '/checkout/obrigado/?status=recusado&pedido=' + pedido,
+        auto_return: 'approved',
+      },
+      payment_method: pagamento,
+    },
   };
 
   let r;
   try {
-    r = await fetch('https://api.mercadopago.com/checkout/preferences', {
+    r = await fetch('https://api.mercadopago.com/v1/orders', {
       method: 'POST',
-      headers: { 'Authorization': 'Bearer ' + token, 'Content-Type': 'application/json', 'X-Idempotency-Key': pedido },
-      body: JSON.stringify(preferencia),
+      headers: { 'Authorization': 'Bearer ' + token, 'Content-Type': 'application/json', 'Accept': 'application/json', 'X-Idempotency-Key': pedido },
+      body: JSON.stringify(pedidoMp),
     });
   } catch (e) {
     return resposta(502, { erro: 'mercado_pago' });
   }
   const corpo = await r.json().catch(() => ({}));
-  if (!r.ok || !corpo.init_point) {
-    console.error('Mercado Pago recusou a preferência', r.status, JSON.stringify(corpo).slice(0, 500));
+  if (!r.ok || !corpo.checkout_url) {
+    console.error('Mercado Pago recusou a order', r.status, JSON.stringify(corpo).slice(0, 800));
     return resposta(502, { erro: 'mercado_pago' });
   }
-  return resposta(200, { url: corpo.init_point, pedido, valor });
+  return resposta(200, { url: corpo.checkout_url, pedido, valor });
 };
 
 export const config = { path: '/api/criar-pagamento' };

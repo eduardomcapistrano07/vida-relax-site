@@ -105,21 +105,22 @@
   var fim = document.getElementById('ck-fim');
   if (fim) {
     var status = params.get('status');
-    var pagamento = params.get('payment_id') || params.get('collection_id') || '';
+    var pagamento = params.get('payment_id') || params.get('collection_id') || params.get('order_id') || '';
     var ref = params.get('external_reference') || '';
     var pedido = ler('vr_pedido') || {};
     var t = document.getElementById('ck-titulo');
     var x = document.getElementById('ck-texto');
     var wa = document.getElementById('ck-wa');
-    var codigo = ref || pedido.pedido || '';
+    var codigo = ref || params.get('pedido') || pedido.pedido || '';
     var msg = 'Olá! Acabei de fazer o pedido ' + codigo + (pedido.titulo ? ' da ' + pedido.titulo : '') + ' pelo site.';
     if (status === 'aprovado') {
       t.textContent = 'Pagamento aprovado. Obrigado!';
       x.textContent = 'Seu pedido ' + codigo + ' está confirmado. Em breve a gente chama você no WhatsApp para combinar a entrega.';
-      if (pagamento && !ler('vr_purchase_' + pagamento) && pedido.valor) {
-        evento('purchase', { transaction_id: pagamento, currency: 'BRL', value: pedido.valor, payment_type: pedido.forma,
+      var transacao = pagamento || codigo;
+      if (transacao && !ler('vr_purchase_' + transacao) && pedido.valor) {
+        evento('purchase', { transaction_id: transacao, currency: 'BRL', value: pedido.valor, payment_type: pedido.forma,
           items: [{ item_id: pedido.id, item_name: pedido.titulo, price: pedido.valor, quantity: 1 }] });
-        guardar('vr_purchase_' + pagamento, 1);
+        guardar('vr_purchase_' + transacao, 1);
       }
     } else if (status === 'pendente') {
       t.textContent = 'Pagamento em análise';

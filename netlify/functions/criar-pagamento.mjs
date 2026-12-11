@@ -29,6 +29,16 @@ function resposta(status, corpo) {
   });
 }
 
+function cpfValido(c) {
+  if (c.length !== 11 || /^(\d)\1{10}$/.test(c)) return false;
+  for (let t = 9; t < 11; t++) {
+    let soma = 0;
+    for (let i = 0; i < t; i++) soma += +c[i] * (t + 1 - i);
+    if (((soma * 10) % 11) % 10 !== +c[t]) return false;
+  }
+  return true;
+}
+
 function limpar(texto, max) {
   return String(texto || '').replace(/[<>\u0000-\u001f]/g, '').trim().slice(0, max);
 }
@@ -57,14 +67,22 @@ export default async (req) => {
   const uf = limpar(dados.uf, 2).toUpperCase();
   const nome = limpar(dados.nome, 80);
   const email = limpar(dados.email, 120);
-  const telefone = limpar(dados.telefone, 20).replace(/\D/g, '');
+  let telefone = limpar(dados.telefone, 20).replace(/\D/g, '');
+  if (telefone.length > 11 && telefone.startsWith('55')) telefone = telefone.slice(2); // tira o +55
   const cep = limpar(dados.cep, 9).replace(/\D/g, '');
+  const cpf = limpar(dados.cpf, 14).replace(/\D/g, '');
+  const rua = limpar(dados.rua, 100);
+  const numero = limpar(dados.numero, 10);
+  const complemento = limpar(dados.complemento, 60);
+  const bairro = limpar(dados.bairro, 55);
+  const cidade = limpar(dados.cidade, 40);
 
   if (!forma) return resposta(400, { erro: 'modelo' });
   if (!ESTADOS_ONLINE.includes(uf)) return resposta(400, { erro: 'estado' });
-  if (!nome || !/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email) || telefone.length < 10 || cep.length !== 8) {
+  if (!nome || !/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email) || telefone.length < 10 || cep.length !== 8 || !cpfValido(cpf)) {
     return resposta(400, { erro: 'contato' });
   }
+  if (!rua || !numero || !bairro || !cidade) return resposta(400, { erro: 'endereco' });
 
   const site = process.env.URL || 'https://vidarelaxpoltronas.com.br';
   const base = (process.env.CONTEXT === 'production' ? site : (process.env.DEPLOY_PRIME_URL || site));
@@ -93,7 +111,8 @@ export default async (req) => {
       first_name: partes[0],
       last_name: partes.slice(1).join(' ') || undefined,
       phone: { area_code: telefone.slice(0, 2), number: telefone.slice(2) },
-      address: { zip_code: cep, state: uf },
+      identification: { type: 'CPF', number: cpf },
+      address: { zip_code: cep, street_name: rua, street_number: numero, complement: complemento || undefined, neighborhood: bairro, city: cidade, state: uf },
     },
     items: linhas.map((l) => ({
       title: l.produto.titulo + (forma === 'pix' ? ' (Pix, 10% off)' : ''),

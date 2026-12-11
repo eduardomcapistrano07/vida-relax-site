@@ -91,3 +91,5 @@
 .ck-totais dt { color: var(--ink-soft, #4a4651); }
 .ck-totais dd { margin: 0; font-weight: 700; text-align: right; }
 .ck-totais[hidden] { display: none; }
+.ck-h2-end { margin-top: 22px !important; }
+.ck-opc { font-weight: 400; color: var(--muted, #6d6873); }

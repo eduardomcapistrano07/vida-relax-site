@@ -20,6 +20,16 @@
   function ler(k) { try { return JSON.parse(sessionStorage.getItem(k) || 'null'); } catch (e) { return null; } }
   function esc(t) { return String(t).replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); }
   function titulo(id) { var p = PRODUTOS[id]; return p.nome + ' — ' + p.cor; }
+  function cpfValido(c) {
+    c = String(c).replace(/\D/g, '');
+    if (c.length !== 11 || /^(\d)\1{10}$/.test(c)) return false;
+    for (var t = 9; t < 11; t++) {
+      var soma = 0;
+      for (var i = 0; i < t; i++) soma += +c[i] * (t + 1 - i);
+      if (((soma * 10) % 11) % 10 !== +c[t]) return false;
+    }
+    return true;
+  }
   function coresDo(grupo) { return Object.keys(PRODUTOS).filter(function (k) { return PRODUTOS[k].grupo === grupo; }); }
   var params = new URLSearchParams(location.search);
 
@@ -142,9 +152,27 @@
         linkWa('Olá! Quero comprar ' + (resumoTexto() || 'uma poltrona') + ' e moro fora de SC e SP. Meu CEP é ' + cep.value + '.', 'fale com a gente no WhatsApp') + '.', false);
     }
     uf.addEventListener('change', function () { if (uf.value === 'OUTRO') foraDaArea(); else mostrar(''); });
+    var cpf = document.getElementById('ck-cpf');
+    var ultimoCep = '';
+    cpf.addEventListener('input', function () {
+      var d = cpf.value.replace(/\D/g, '').slice(0, 11);
+      cpf.value = d.replace(/^(\d{3})(\d)/, '$1.$2').replace(/^(\d{3})\.(\d{3})(\d)/, '$1.$2.$3').replace(/\.(\d{3})(\d{1,2})$/, '.$1-$2');
+    });
     cep.addEventListener('input', function () {
       var d = cep.value.replace(/\D/g, '').slice(0, 8);
       cep.value = d.length > 5 ? d.slice(0, 5) + '-' + d.slice(5) : d;
+      if (d.length === 8 && d !== ultimoCep) {
+        ultimoCep = d;
+        /* Preenche rua, bairro, cidade e estado pelo CEP (ViaCEP). Se falhar, o cliente digita. */
+        fetch('https://viacep.com.br/ws/' + d + '/json/').then(function (r) { return r.json(); }).then(function (j) {
+          if (!j || j.erro) { mostrar('Não achamos esse CEP. Confira o número ou preencha o endereço.', true); return; }
+          if (j.logradouro && !form.rua.value) form.rua.value = j.logradouro;
+          if (j.bairro && !form.bairro.value) form.bairro.value = j.bairro;
+          if (j.localidade) form.cidade.value = j.localidade;
+          uf.value = (j.uf === 'SC' || j.uf === 'SP') ? j.uf : 'OUTRO';
+          if (uf.value === 'OUTRO') foraDaArea(); else { mostrar(''); form.numero.focus(); }
+        }).catch(function () {});
+      }
     });
 
     form.addEventListener('submit', function (e) {
@@ -156,16 +184,27 @@
         nome: form.nome.value.trim(),
         email: form.email.value.trim(),
         telefone: form.telefone.value.trim(),
+        cpf: cpf.value.trim(),
         cep: cep.value.trim(),
+        rua: form.rua.value.trim(),
+        numero: form.numero.value.trim(),
+        complemento: form.complemento.value.trim(),
+        bairro: form.bairro.value.trim(),
+        cidade: form.cidade.value.trim(),
         uf: uf.value
       };
       if (dados.uf === 'OUTRO') { foraDaArea(); return; }
       var falta = [];
       if (dados.nome.split(/\s+/).length < 2) falta.push('nome completo');
       if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(dados.email)) falta.push('e-mail');
+      if (!cpfValido(dados.cpf)) falta.push('CPF');
       if (dados.telefone.replace(/\D/g, '').length < 10) falta.push('WhatsApp com DDD');
       if (dados.cep.replace(/\D/g, '').length !== 8) falta.push('CEP');
       if (!dados.uf) falta.push('estado');
+      if (!dados.rua) falta.push('rua');
+      if (!dados.numero) falta.push('número');
+      if (!dados.bairro) falta.push('bairro');
+      if (!dados.cidade) falta.push('cidade');
       if (falta.length) { mostrar('Confira: ' + falta.join(', ') + '.', true); return; }
 
       var preco = dados.forma === 'pix' ? 'pix' : 'cartao';
@@ -180,7 +219,7 @@
         .then(function (r) { return r.json().then(function (j) { return { ok: r.ok, status: r.status, j: j }; }); })
         .then(function (res) {
           if (res.ok && res.j.url) {
-            guardar('vr_pedido', { pedido: res.j.pedido, titulo: texto, valor: res.j.valor, forma: dados.forma, itens: itensGa });
+            guardar('vr_pedido', { pedido: res.j.pedido, titulo: texto, endereco: dados.rua + ', ' + dados.numero + (dados.complemento ? ' (' + dados.complemento + ')' : '') + ' - ' + dados.bairro + ', ' + dados.cidade + '/' + dados.uf + ', CEP ' + dados.cep, valor: res.j.valor, forma: dados.forma, itens: itensGa });
             location.href = res.j.url;
             return;
           }
@@ -208,7 +247,7 @@
     var x = document.getElementById('ck-texto');
     var wa = document.getElementById('ck-wa');
     var codigo = ref || params.get('pedido') || pedido.pedido || '';
-    var msg = 'Olá! Acabei de fazer o pedido ' + codigo + (pedido.titulo ? ' (' + pedido.titulo + ')' : '') + ' pelo site.';
+    var msg = 'Olá! Acabei de fazer o pedido ' + codigo + (pedido.titulo ? ' (' + pedido.titulo + ')' : '') + ' pelo site.' + (pedido.endereco ? ' Endereço de entrega: ' + pedido.endereco + '.' : '');
     if (status === 'aprovado') {
       t.textContent = 'Pagamento aprovado. Obrigado!';
       try { localStorage.removeItem('vr_carrinho'); } catch (e) {}

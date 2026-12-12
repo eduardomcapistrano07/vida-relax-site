@@ -3,8 +3,9 @@
 .ck-top { display: flex; align-items: center; justify-content: space-between; max-width: 960px; margin: 0 auto; padding: 18px 20px; }
 .ck-marca { display: flex; align-items: center; gap: 10px; color: var(--ink, #1f1d24); text-decoration: none; font-weight: 700; font-size: 1.1rem; }
 .ck-top img { height: 44px; width: 44px; border-radius: 50%; object-fit: cover; display: block; }
-.ck-top a.ck-voltar { color: var(--ink-soft, #4a4651); font-size: .95rem; text-decoration: none; }
-.ck-top a.ck-voltar:hover { text-decoration: underline; }
+.ck-top a.ck-voltar { display: inline-flex; align-items: center; box-sizing: border-box; min-height: 44px; padding: .5rem 1.1rem; border: 1px solid #d9d4dc; border-radius: 999px; color: var(--ink, #1f1d24); font-size: .95rem; font-weight: 600; text-decoration: none; white-space: nowrap; }
+.ck-top a.ck-voltar::before { content: "\2190"; margin-right: .45rem; }
+.ck-top a.ck-voltar:hover { border-color: #c23b74; color: #c23b74; }
 .ck-main { max-width: 960px; margin: 0 auto; padding: 8px 20px 64px; display: grid; grid-template-columns: 1fr 1.15fr; gap: 32px; align-items: start; }
 .ck-resumo { background: #fff; border: 1px solid var(--line, #e7e2de); border-radius: 12px; padding: 20px; position: sticky; top: 16px; }
 .ck-resumo h1 { font-size: 1.35rem; margin: 0 0 12px; }

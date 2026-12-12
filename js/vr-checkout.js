@@ -219,8 +219,19 @@
         .then(function (r) { return r.json().then(function (j) { return { ok: r.ok, status: r.status, j: j }; }); })
         .then(function (res) {
           if (res.ok && res.j.url) {
+            var endereco = dados.rua + ', ' + dados.numero + (dados.complemento ? ' (' + dados.complemento + ')' : '') + ' - ' + dados.bairro + ', ' + dados.cidade + '/' + dados.uf;
+            var registro = {
+              'form-name': 'pedido', 'subject': 'Novo pedido do site ' + res.j.pedido + ' - ' + reais(res.j.valor),
+              pedido: res.j.pedido, situacao: 'Aguardando pagamento no Mercado Pago (confira no painel do Mercado Pago pelo código)',
+              itens: texto, total: reais(res.j.valor), forma: dados.forma === 'pix' ? 'Pix' : 'Cartão (até 10x)',
+              nome: dados.nome, cpf: dados.cpf, email: dados.email, telefone: dados.telefone, endereco: endereco, cep: dados.cep
+            };
+            /* Manda a cópia do pedido (Netlify Forms) e segue para o Mercado Pago; não espera mais que 2,5 s. */
+            var ir = function () { location.href = res.j.url; };
+            var t = setTimeout(ir, 2500);
+            fetch('/', { method: 'POST', headers: { 'Content-Type': 'application/x-www-form-urlencoded' }, body: new URLSearchParams(registro).toString() })
+              .then(function () { clearTimeout(t); ir(); }, function () { clearTimeout(t); ir(); });
             guardar('vr_pedido', { pedido: res.j.pedido, titulo: texto, endereco: dados.rua + ', ' + dados.numero + (dados.complemento ? ' (' + dados.complemento + ')' : '') + ' - ' + dados.bairro + ', ' + dados.cidade + '/' + dados.uf + ', CEP ' + dados.cep, valor: res.j.valor, forma: dados.forma, itens: itensGa });
-            location.href = res.j.url;
             return;
           }
           throw res;

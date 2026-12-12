@@ -107,6 +107,12 @@
     </form>
   </main>
   <footer class="ck-rodape">Vida Relax · CNPJ 49.518.213/0001-07 · Florianópolis, SC</footer>
-  <script src="/js/vr-checkout.js?v=20261211e"></script>
+  <!-- Netlify Forms: cópia de cada pedido para a Vida Relax (e-mail em Forms > Submission notifications). Não aparece na tela. -->
+  <form name="pedido" method="POST" data-netlify="true" data-netlify-honeypot="bot-field" hidden id="ck-registro">
+    <input type="hidden" name="subject" data-remove-prefix value="Novo pedido do site">
+    <input name="bot-field"><input name="pedido"><input name="situacao"><input name="itens"><input name="total"><input name="forma">
+    <input name="nome"><input name="cpf"><input name="email"><input name="telefone"><input name="endereco"><input name="cep">
+  </form>
+  <script src="/js/vr-checkout.js?v=20261212"></script>
 </body>
 </html>

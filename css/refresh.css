@@ -245,7 +245,9 @@ header { border-bottom: 1px solid var(--line); }
 .vr-zoom { display: block; width: 100%; height: 100%; cursor: zoom-in; }
 .vr-zoom img { width: 100%; height: 100%; object-fit: cover; }
 .feature-split-img .img-cell:hover img, .why-img-mosaic .mosaic-cell:hover img { transform: none !important; }
-.feature-split-img .img-cell.span2 img { object-position: center 60%; }
+.feature-split-img { grid-template-rows: auto 380px; }
+.feature-split-img .img-cell.span2 { aspect-ratio: 16 / 9; }
+.feature-split-img .img-cell.span2 img { object-position: center; }
 .why-img-mosaic .mosaic-cell img { object-position: center 65%; }
 
 .vr-lightbox {
